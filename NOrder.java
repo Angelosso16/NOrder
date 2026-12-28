@@ -1,0 +1,171 @@
+package com.notpatch.nOrder;
+
+import com.notpatch.nOrder.command.OrderAdminCommand;
+import com.notpatch.nOrder.command.OrderCommand;
+import com.notpatch.nOrder.database.DatabaseManager;
+import com.notpatch.nOrder.gui.NewOrderMenu;
+import com.notpatch.nOrder.hook.LuckPermsHook;
+import com.notpatch.nOrder.hook.Metrics;
+import com.notpatch.nOrder.hook.PlaceholderHook;
+import com.notpatch.nOrder.listener.ChatInputListener;
+import com.notpatch.nOrder.listener.PlayerJoinListener;
+import com.notpatch.nOrder.manager.*;
+import com.notpatch.nlib.NLib;
+import com.notpatch.nlib.compatibility.NCompatibility;
+import com.notpatch.nlib.libs.morepaperlib.MorePaperLib;
+import lombok.Getter;
+import net.milkbowl.vault.economy.Economy;
+import org.bukkit.plugin.RegisteredServiceProvider;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class NOrder extends JavaPlugin {
+
+    @Getter
+    private static NOrder instance;
+
+    @Getter
+    private DatabaseManager databaseManager;
+
+    @Getter
+    private OrderManager orderManager;
+
+    @Getter
+    private PlayerStatisticsManager playerStatsManager;
+
+    @Getter
+    private ConfigurationManager configurationManager;
+
+    @Getter
+    private Economy economy;
+
+    @Getter
+    private LanguageLoader languageLoader;
+
+    @Getter
+    private ChatInputManager chatInputManager;
+
+    @Getter
+    private NewOrderMenuManager newOrderMenuManager;
+
+    @Getter
+    private WebhookManager webhookManager;
+
+    @Getter
+    private Metrics metrics;
+
+    @Getter
+    private MorePaperLib morePaperLib;
+
+    @Getter
+    private OrderLogger orderLogger;
+
+    @Getter
+    private LuckPermsHook luckPermsHook;
+
+    @Getter
+    private CustomItemManager customItemManager;
+
+    @Getter
+    private DynamicMenuManager dynamicMenuManager;
+
+    @Override
+    public void onEnable() {
+        instance = this;
+
+        NLib.initialize(this);
+        morePaperLib = NLib.getMorePaperLib();
+        NCompatibility compatibility = new NCompatibility();
+        compatibility.
+                checkBukkit("Paper", "Purpur", "Leaf", "Folia")
+                .checkVersion("1.21.4", "1.21.10")
+                .checkPlugin("PlaceholderAPI", false)
+                .onSuccess(() -> {
+                    new PlaceholderHook(this).register();
+                })
+                .checkPlugin("Vault", true)
+                .onSuccess(() -> {
+                    if (NLib.getInstance().getPlugin().getServer().getPluginManager().getPlugin("Vault") == null) {
+                        return;
+                    }
+                    RegisteredServiceProvider<net.milkbowl.vault.economy.Economy> rsp = NLib.getInstance().getPlugin().getServer().getServicesManager().getRegistration(net.milkbowl.vault.economy.Economy.class);
+                    if (rsp == null) {
+                        return;
+                    }
+                    economy = rsp.getProvider();
+                })
+                .checkPlugin("LuckPerms", false)
+                .onSuccess(() -> {
+                    luckPermsHook = new LuckPermsHook();
+                });
+
+        saveDefaultConfig();
+        saveConfig();
+
+        configurationManager = new ConfigurationManager();
+        configurationManager.loadConfigurations();
+
+        databaseManager = new DatabaseManager(this);
+        databaseManager.connect();
+        databaseManager.createTables();
+
+        orderLogger = new OrderLogger(this);
+
+        languageLoader = new LanguageLoader();
+        languageLoader.loadLangs();
+
+        Settings.loadSettings();
+
+        orderManager = new OrderManager(this);
+        orderManager.loadOrders();
+
+        playerStatsManager = new PlayerStatisticsManager(this);
+        playerStatsManager.loadStatistics();
+
+        orderManager.startCleanupTask();
+        orderManager.startAutoSaveTask();
+
+        webhookManager = new WebhookManager(this);
+        webhookManager.loadWebhooks();
+
+        compatibility.validate();
+
+
+        customItemManager = new CustomItemManager();
+
+        Settings.loadCustomItems();
+
+        if (getServer().getPluginManager().getPlugin("ItemsAdder") != null) {
+            getServer().getPluginManager().registerEvents(new com.notpatch.nOrder.listener.ItemsAdderLoadListener(), this);
+        }
+
+        dynamicMenuManager = new DynamicMenuManager(this);
+
+        chatInputManager = new ChatInputManager();
+        newOrderMenuManager = new NewOrderMenuManager();
+
+        getServer().getPluginManager().registerEvents(new NewOrderMenu(), this);
+        getServer().getPluginManager().registerEvents(new PlayerJoinListener(), this);
+
+        registerCommand("order", Settings.ORDER_ALIASES, new OrderCommand());
+        registerCommand("orderadmin", Settings.ORDER_ADMIN_ALIASES, new OrderAdminCommand());
+
+        getServer().getPluginManager().registerEvents(new ChatInputListener(this), this);
+
+        metrics = new Metrics(this, 27885);
+
+        UpdateChecker updateChecker = new UpdateChecker(this);
+        updateChecker.checkUpdates();
+
+
+    }
+
+    @Override
+    public void onDisable() {
+        if (orderManager != null) orderManager.saveOrders();
+        if (playerStatsManager != null) playerStatsManager.saveStatistics();
+        if (databaseManager != null) databaseManager.disconnect();
+        if (morePaperLib != null) morePaperLib.scheduling().cancelGlobalTasks();
+        if (metrics != null) metrics.shutdown();
+    }
+
+}
