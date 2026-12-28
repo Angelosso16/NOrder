@@ -166,22 +166,37 @@ public class ItemStackHelper {
     }
 
     /**
+     * Resolves a vanilla material name or a custom item id
+     * (e.g. "itemsadder:namespace:id" or "namespace:id"). Falls back to STONE.
+     */
+    public static ItemStack fromMaterialString(String value, int amount) {
+        if (value != null) {
+            Material material = Material.matchMaterial(value);
+            if (material != null) return new ItemStack(material, amount);
+
+            if (value.contains(":") && NOrder.getInstance().getCustomItemManager() != null) {
+                ItemStack custom = NOrder.getInstance().getCustomItemManager().getCustomItem(value);
+                if (custom != null) {
+                    ItemStack copy = custom.clone();
+                    copy.setAmount(amount);
+                    return copy;
+                }
+            }
+        }
+        NOrder.getInstance().getLogger().warning("Unknown menu material: " + value);
+        return new ItemStack(Material.STONE, amount);
+    }
+
+    /**
      * Creates an ItemStack from a configuration section.
      * Supports: material, name, lore, amount, glow, item-flags, custom-model-data
      */
     public static ItemStack fromSection(ConfigurationSection section) {
         if (section == null) return new ItemStack(Material.STONE);
 
-        String materialStr = section.getString("material", "STONE");
-        Material material;
-        try {
-            material = Material.valueOf(materialStr.toUpperCase());
-        } catch (IllegalArgumentException e) {
-            material = Material.STONE;
-        }
-
         int amount = section.getInt("amount", 1);
-        ItemStack item = new ItemStack(material, amount);
+        ItemStack item = fromMaterialString(section.getString("material", "STONE"), amount);
+        Material material = item.getType();
 
         // Parse item flags first to use in editMeta
         List<String> flags = section.getStringList("item-flags");
@@ -279,8 +294,16 @@ public class ItemStackHelper {
         private boolean glow = false;
         private List<ItemFlag> itemFlags = new ArrayList<>();
         private int customModelData = 0;
+        private ItemStack base;
+
+        public Builder material(String value) {
+            this.base = fromMaterialString(value, 1);
+            this.material = base.getType();
+            return this;
+        }
 
         public Builder material(Material material) {
+            this.base = null;
             this.material = material;
             return this;
         }
@@ -339,7 +362,8 @@ public class ItemStackHelper {
         }
 
         public ItemStack build() {
-            ItemStack item = new ItemStack(material, amount);
+            ItemStack item = base != null ? base.clone() : new ItemStack(material, amount);
+            item.setAmount(amount);
 
             item.editMeta(meta -> {
                 if (displayName != null && !displayName.isEmpty()) {

@@ -134,6 +134,10 @@ public final class NOrder extends JavaPlugin {
 
         Settings.loadCustomItems();
 
+        if (getServer().getPluginManager().getPlugin("ItemsAdder") != null) {
+            getServer().getPluginManager().registerEvents(new com.notpatch.nOrder.listener.ItemsAdderLoadListener(), this);
+        }
+
         dynamicMenuManager = new DynamicMenuManager(this);
 
         chatInputManager = new ChatInputManager();
@@ -160,7 +164,6 @@ public final class NOrder extends JavaPlugin {
         if (orderManager != null) orderManager.saveOrders();
         if (playerStatsManager != null) playerStatsManager.saveStatistics();
         if (databaseManager != null) databaseManager.disconnect();
-        if (configurationManager != null) configurationManager.saveConfigurations();
         if (morePaperLib != null) morePaperLib.scheduling().cancelGlobalTasks();
         if (metrics != null) metrics.shutdown();
     }

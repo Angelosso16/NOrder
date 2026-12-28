@@ -235,10 +235,10 @@ public class OrderAdminCommand implements BasicCommand {
         main.saveDefaultConfig();
         main.saveConfig();
 
+        main.getConfigurationManager().reloadConfigurations();
         main.getLanguageLoader().loadLangs();
         Settings.loadSettings();
         Settings.loadCustomItems();
-        main.getConfigurationManager().reloadConfigurations();
         main.getWebhookManager().loadWebhooks();
         if (main.getDynamicMenuManager() != null) {
             main.getDynamicMenuManager().loadMenus();

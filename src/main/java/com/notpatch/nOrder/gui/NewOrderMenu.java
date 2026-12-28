@@ -152,7 +152,7 @@ public class NewOrderMenu extends FastInv implements Listener {
                     setItem(slot,
                             ItemStackHelper.builder()
                                     .customModelData(selectItemSection.getInt("custom-model-data"))
-                                    .material(Material.valueOf(selectItemSection.getString("material")))
+                                    .material(selectItemSection.getString("material"))
                                     .displayName(ColorUtil.hexColor(selectItemSection.getString("name")))
                                     .lore(ColorUtil.getColoredList(selectItemSection.getStringList("lore")))
                                     .build(),
@@ -163,7 +163,7 @@ public class NewOrderMenu extends FastInv implements Listener {
 
         ConfigurationSection quantitySection = itemsSection.getConfigurationSection("set-quantity");
         if (quantitySection != null) {
-            Material material = Material.valueOf(quantitySection.getString("material"));
+            String material = quantitySection.getString("material");
             String name = ColorUtil.hexColor(quantitySection.getString("name"));
             List<String> lore = quantitySection.getStringList("lore").stream()
                     .map(line -> line
@@ -185,7 +185,7 @@ public class NewOrderMenu extends FastInv implements Listener {
 
         ConfigurationSection priceSection = itemsSection.getConfigurationSection("set-price");
         if (priceSection != null) {
-            Material material = Material.valueOf(priceSection.getString("material"));
+            String material = priceSection.getString("material");
             String name = ColorUtil.hexColor(priceSection.getString("name"));
             List<String> lore = priceSection.getStringList("lore").stream()
                     .map(line -> line
@@ -205,7 +205,7 @@ public class NewOrderMenu extends FastInv implements Listener {
 
         ConfigurationSection confirmSection = itemsSection.getConfigurationSection("confirm");
         if (confirmSection != null) {
-            Material material = Material.valueOf(confirmSection.getString("material"));
+            String material = confirmSection.getString("material");
             String name = ColorUtil.hexColor(confirmSection.getString("name"));
             double totalPrice = quantity * pricePerItem;
             if (isHighlighted) {
@@ -237,7 +237,7 @@ public class NewOrderMenu extends FastInv implements Listener {
 
         ConfigurationSection highlightSection = itemsSection.getConfigurationSection("highlight");
         if (highlightSection != null) {
-            Material material = Material.valueOf(highlightSection.getString("material"));
+            String material = highlightSection.getString("material");
             String name = ColorUtil.hexColor(highlightSection.getString("name"));
             List<String> lore = highlightSection.getStringList("lore").stream()
                     .map(line -> line

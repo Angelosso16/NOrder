@@ -151,12 +151,7 @@ public class MainOrderMenu extends FastInv {
         if (sortSection == null) return;
 
         int slot = sortSection.getInt("slot");
-        Material material;
-        try {
-            material = Material.valueOf(sortSection.getString("material", "HOPPER"));
-        } catch (IllegalArgumentException e) {
-            material = Material.HOPPER;
-        }
+        String material = sortSection.getString("material", "HOPPER");
 
         String sortName = LanguageLoader.getMessage("sort-type-" + sortType.name().toLowerCase().replace("_", "-"));
         String itemName = ColorUtil.hexColor(sortSection.getString("name", "&f&lSort").replace("%sort_type%", sortName));
